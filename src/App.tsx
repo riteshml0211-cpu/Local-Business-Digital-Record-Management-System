@@ -102,21 +102,26 @@ export default function App() {
 
     setBusinesses(prev => [newBiz, ...prev]);
 
-    try {
-      await supabase.from('businesses').insert([{
-        id: newId,
-        role: 'owner',
-        business_name: newBizData.name,
-        owner_name: newBizData.ownerName,
-        category: newBizData.category,
-        phone: newBizData.phone,
-        password: newBizData.pin || '1234',
-        locality: newBizData.address,
-        udyam_gst: newBizData.gstNumber || '',
-        status: newBizData.status
-      }]);
-    } catch (err) {
-      console.warn('Supabase insert restricted, saved locally:', err);
+    const { error } = await supabase.from('businesses').insert([{
+      id: newId,
+      role: 'owner',
+      business_name: newBizData.name,
+      owner_name: newBizData.ownerName,
+      category: newBizData.category,
+      phone: newBizData.phone,
+      password: newBizData.pin || '1234',
+      locality: newBizData.address,
+      udyam_gst: newBizData.gstNumber || '',
+      status: newBizData.status
+    }]);
+
+    if (error) {
+      console.error('Supabase business insert error:', error);
+      if (error.code === '42501') {
+        alert('Supabase RLS Policy restriction (42501): Please grant INSERT privileges or disable RLS on the "businesses" table in Supabase so new shops can be registered permanently.');
+      } else {
+        alert('Supabase error: ' + error.message);
+      }
     }
 
     return newBiz;
@@ -124,28 +129,27 @@ export default function App() {
 
   const handleUpdateBusiness = async (updated: Business) => {
     setBusinesses(prev => prev.map(b => b.id === updated.id ? updated : b));
-    try {
-      await supabase.from('businesses').update({
-        business_name: updated.name,
-        owner_name: updated.ownerName,
-        category: updated.category,
-        phone: updated.phone,
-        password: updated.pin,
-        locality: updated.address,
-        udyam_gst: updated.gstNumber || '',
-        status: updated.status
-      }).eq('id', updated.id);
-    } catch (err) {
-      console.warn('Supabase update restricted:', err);
+    const { error } = await supabase.from('businesses').update({
+      business_name: updated.name,
+      owner_name: updated.ownerName,
+      category: updated.category,
+      phone: updated.phone,
+      password: updated.pin,
+      locality: updated.address,
+      udyam_gst: updated.gstNumber || '',
+      status: updated.status
+    }).eq('id', updated.id);
+
+    if (error) {
+      console.error('Supabase business update error:', error);
     }
   };
 
   const handleDeleteBusiness = async (id: string) => {
     setBusinesses(prev => prev.filter(b => b.id !== id));
-    try {
-      await supabase.from('businesses').delete().eq('id', id);
-    } catch (err) {
-      console.warn('Supabase delete restricted:', err);
+    const { error } = await supabase.from('businesses').delete().eq('id', id);
+    if (error) {
+      console.error('Supabase business delete error:', error);
     }
   };
 
@@ -156,45 +160,36 @@ export default function App() {
       id: `p_${Date.now()}`
     };
     setProducts(prev => [newProd, ...prev]);
-    try {
-      await supabase.from('products').insert([{
-        id: newProd.id,
-        business_id: newProd.businessId,
-        name: newProd.name,
-        category: newProd.category,
-        unit: newProd.unit,
-        price: newProd.unitPrice,
-        stock: newProd.stock,
-        low_stock_threshold: newProd.lowStockThreshold
-      }]);
-    } catch (err) {
-      console.warn('Supabase product insert restricted:', err);
-    }
+    const { error } = await supabase.from('products').insert([{
+      id: newProd.id,
+      business_id: newProd.businessId,
+      name: newProd.name,
+      category: newProd.category,
+      unit: newProd.unit,
+      price: newProd.unitPrice,
+      stock: newProd.stock,
+      low_stock_threshold: newProd.lowStockThreshold
+    }]);
+    if (error) console.error('Supabase product insert error:', error);
   };
 
   const handleUpdateProduct = async (updated: Product) => {
     setProducts(prev => prev.map(p => p.id === updated.id ? updated : p));
-    try {
-      await supabase.from('products').update({
-        name: updated.name,
-        category: updated.category,
-        unit: updated.unit,
-        price: updated.unitPrice,
-        stock: updated.stock,
-        low_stock_threshold: updated.lowStockThreshold
-      }).eq('id', updated.id);
-    } catch (err) {
-      console.warn('Supabase product update restricted:', err);
-    }
+    const { error } = await supabase.from('products').update({
+      name: updated.name,
+      category: updated.category,
+      unit: updated.unit,
+      price: updated.unitPrice,
+      stock: updated.stock,
+      low_stock_threshold: updated.lowStockThreshold
+    }).eq('id', updated.id);
+    if (error) console.error('Supabase product update error:', error);
   };
 
   const handleDeleteProduct = async (id: string) => {
     setProducts(prev => prev.filter(p => p.id !== id));
-    try {
-      await supabase.from('products').delete().eq('id', id);
-    } catch (err) {
-      console.warn('Supabase product delete restricted:', err);
-    }
+    const { error } = await supabase.from('products').delete().eq('id', id);
+    if (error) console.error('Supabase product delete error:', error);
   };
 
   // Customer CRUD
@@ -205,41 +200,32 @@ export default function App() {
       createdAt: new Date().toISOString()
     };
     setCustomers(prev => [newCust, ...prev]);
-    try {
-      await supabase.from('customers').insert([{
-        id: newCust.id,
-        business_id: newCust.businessId,
-        name: newCust.name,
-        phone: newCust.phone,
-        address: newCust.address,
-        notes: newCust.notes
-      }]);
-    } catch (err) {
-      console.warn('Supabase customer insert restricted:', err);
-    }
+    const { error } = await supabase.from('customers').insert([{
+      id: newCust.id,
+      business_id: newCust.businessId,
+      name: newCust.name,
+      phone: newCust.phone,
+      address: newCust.address,
+      notes: newCust.notes
+    }]);
+    if (error) console.error('Supabase customer insert error:', error);
   };
 
   const handleUpdateCustomer = async (updated: Customer) => {
     setCustomers(prev => prev.map(c => c.id === updated.id ? updated : c));
-    try {
-      await supabase.from('customers').update({
-        name: updated.name,
-        phone: updated.phone,
-        address: updated.address,
-        notes: updated.notes
-      }).eq('id', updated.id);
-    } catch (err) {
-      console.warn('Supabase customer update restricted:', err);
-    }
+    const { error } = await supabase.from('customers').update({
+      name: updated.name,
+      phone: updated.phone,
+      address: updated.address,
+      notes: updated.notes
+    }).eq('id', updated.id);
+    if (error) console.error('Supabase customer update error:', error);
   };
 
   const handleDeleteCustomer = async (id: string) => {
     setCustomers(prev => prev.filter(c => c.id !== id));
-    try {
-      await supabase.from('customers').delete().eq('id', id);
-    } catch (err) {
-      console.warn('Supabase customer delete restricted:', err);
-    }
+    const { error } = await supabase.from('customers').delete().eq('id', id);
+    if (error) console.error('Supabase customer delete error:', error);
   };
 
   // Sales & Stock
@@ -279,7 +265,7 @@ export default function App() {
 
     (async () => {
       try {
-        await supabase.from('sales').insert([{
+        const { error: saleErr } = await supabase.from('sales').insert([{
           id: saleId,
           record_id: recordId,
           business_id: saleData.businessId,
@@ -291,9 +277,10 @@ export default function App() {
           payment_status: saleData.paymentStatus,
           sale_date: saleDate
         }]);
+        if (saleErr) console.error('Supabase sale insert error:', saleErr);
 
         for (const item of saleData.items) {
-          await supabase.from('sale_items').insert([{
+          const { error: itemErr } = await supabase.from('sale_items').insert([{
             id: `si_${Date.now()}_${Math.random()}`,
             sale_id: saleId,
             product_id: item.productId,
@@ -302,9 +289,10 @@ export default function App() {
             unit_price: item.unitPrice,
             subtotal: item.total
           }]);
+          if (itemErr) console.error('Supabase sale_item insert error:', itemErr);
         }
       } catch (err) {
-        console.warn('Supabase sale insert restricted:', err);
+        console.warn('Supabase sale background insert exception:', err);
       }
     })();
 
@@ -314,15 +302,12 @@ export default function App() {
   const handleUpdateSale = async (updated: SaleTransaction) => {
     setSales(prev => prev.map(s => s.id === updated.id ? updated : s));
     const balanceDue = updated.totalAmount - updated.amountPaid;
-    try {
-      await supabase.from('sales').update({
-        amount_paid: updated.amountPaid,
-        balance_due: balanceDue,
-        payment_status: updated.paymentStatus
-      }).eq('id', updated.id);
-    } catch (err) {
-      console.warn('Supabase sale update restricted:', err);
-    }
+    const { error } = await supabase.from('sales').update({
+      amount_paid: updated.amountPaid,
+      balance_due: balanceDue,
+      payment_status: updated.paymentStatus
+    }).eq('id', updated.id);
+    if (error) console.error('Supabase sale update error:', error);
   };
 
   const activeBusiness = businesses.find(b => b.id === currentUser.businessId);
