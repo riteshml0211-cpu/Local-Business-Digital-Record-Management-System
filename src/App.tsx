@@ -117,11 +117,7 @@ export default function App() {
 
     if (error) {
       console.error('Supabase business insert error:', error);
-      if (error.code === '42501') {
-        alert('Supabase RLS Policy restriction (42501): Please grant INSERT privileges or disable RLS on the "businesses" table in Supabase so new shops can be registered permanently.');
-      } else {
-        alert('Supabase error: ' + error.message);
-      }
+      alert('Supabase registration error: ' + JSON.stringify(error, null, 2));
     }
 
     return newBiz;
