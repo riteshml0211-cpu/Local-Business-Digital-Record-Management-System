@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { LayoutDashboard, ShoppingCart, ShoppingBag, Users, CreditCard, FileText, Store, LogOut, Menu, X } from 'lucide-react';
+import { LayoutDashboard, ShoppingCart, ShoppingBag, Users, CreditCard, FileText, Store, LogOut, Menu, X, ArrowLeft } from 'lucide-react';
 import { Business, Product, Customer, SaleTransaction, CurrentUser } from '../types';
 import { OverviewTab } from './owner/OverviewTab';
 import { ProfileTab } from './owner/ProfileTab';
@@ -15,6 +15,8 @@ interface OwnerDashboardProps {
   products: Product[];
   customers: Customer[];
   sales: SaleTransaction[];
+  activeTab: string;
+  onChangeTab: (tab: string) => void;
   onUpdateBusiness: (b: Business) => void;
   onAddProduct: (p: Omit<Product, 'id'>) => void;
   onUpdateProduct: (p: Product) => void;
@@ -34,6 +36,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   products,
   customers,
   sales,
+  activeTab,
+  onChangeTab,
   onUpdateBusiness,
   onAddProduct,
   onUpdateProduct,
@@ -46,7 +50,6 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   onViewReceipt,
   onSwitchRole
 }) => {
-  const [activeTab, setActiveTab] = useState<string>('overview');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Filter products, customers, sales for current business
@@ -85,7 +88,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             return (
               <button
                 key={item.id}
-                onClick={() => setActiveTab(item.id)}
+                onClick={() => onChangeTab(item.id)}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-colors ${isActive ? 'bg-emerald-600 text-white shadow-md' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
@@ -108,9 +111,20 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
 
       {/* Mobile Top Navigation bar */}
       <div className="md:hidden bg-slate-900 border-b border-slate-800 p-4 flex items-center justify-between sticky top-16 z-40">
-        <div className="truncate">
-          <div className="text-[10px] text-emerald-400 font-semibold uppercase">Active Shop</div>
-          <div className="font-bold text-white text-sm truncate">{currentBusiness.name}</div>
+        <div className="flex items-center gap-2 truncate">
+          {activeTab !== 'overview' && (
+            <button
+              onClick={() => onChangeTab('overview')}
+              className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg"
+              title="Back to Overview"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+          )}
+          <div className="truncate">
+            <div className="text-[10px] text-emerald-400 font-semibold uppercase">Active Shop</div>
+            <div className="font-bold text-white text-sm truncate">{currentBusiness.name}</div>
+          </div>
         </div>
         <button
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -130,7 +144,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               <button
                 key={item.id}
                 onClick={() => {
-                  setActiveTab(item.id);
+                  onChangeTab(item.id);
                   setMobileMenuOpen(false);
                 }}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-colors ${isActive ? 'bg-emerald-600 text-white' : 'text-slate-300 hover:bg-slate-800'}`}
@@ -145,18 +159,30 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
 
       {/* Main Content Viewport */}
       <main className="flex-1 p-4 sm:p-8 max-w-7xl mx-auto w-full">
+        {activeTab !== 'overview' && (
+          <div className="hidden md:flex items-center gap-2 mb-6">
+            <button
+              onClick={() => onChangeTab('overview')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 text-xs font-medium rounded-lg transition-colors shadow-sm"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>← Back to Overview</span>
+            </button>
+          </div>
+        )}
+
         {activeTab === 'overview' && (
           <OverviewTab
             business={currentBusiness}
             products={bizProducts}
             customers={bizCustomers}
             sales={bizSales}
-            onNavigateTab={setActiveTab}
-            onOpenNewSale={() => setActiveTab('sales')}
-            onOpenAddProduct={() => setActiveTab('inventory')}
-            onOpenAddCustomer={() => setActiveTab('customers')}
+            onNavigateTab={onChangeTab}
+            onOpenNewSale={() => onChangeTab('sales')}
+            onOpenAddProduct={() => onChangeTab('inventory')}
+            onOpenAddCustomer={() => onChangeTab('customers')}
             onViewReceipt={onViewReceipt}
-            onSettleUdhaar={() => setActiveTab('udhaar')}
+            onSettleUdhaar={() => onChangeTab('udhaar')}
           />
         )}
 

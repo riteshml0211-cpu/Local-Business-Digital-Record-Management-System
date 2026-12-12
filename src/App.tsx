@@ -21,6 +21,8 @@ export default function App() {
     return saved ? JSON.parse(saved) : { role: null };
   });
 
+  const [activeTab, setActiveTab] = useState<string>('overview');
+
   const [businesses, setBusinesses] = useState<Business[]>(() => {
     const saved = localStorage.getItem('bagalkot_businesses');
     return saved ? JSON.parse(saved) : INITIAL_BUSINESSES;
@@ -59,6 +61,44 @@ export default function App() {
     loadData();
   }, []);
 
+  // History state synchronization
+  useEffect(() => {
+    const handlePopState = (event: PopStateEvent) => {
+      if (event.state) {
+        if (event.state.currentUser !== undefined) {
+          setCurrentUser(event.state.currentUser);
+        }
+        if (event.state.activeTab !== undefined) {
+          setActiveTab(event.state.activeTab);
+        }
+        if (event.state.receiptSale !== undefined) {
+          setReceiptSale(event.state.receiptSale);
+        }
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const navigateWithHistory = (newRoleUser: CurrentUser, newTab = 'overview', newReceipt: SaleTransaction | null = null, replace = false) => {
+    setCurrentUser(newRoleUser);
+    setActiveTab(newTab);
+    setReceiptSale(newReceipt);
+
+    const stateObj = { currentUser: newRoleUser, activeTab: newTab, receiptSale: newReceipt };
+    let hash = '#home';
+    if (newRoleUser.role === 'public') hash = '#public';
+    else if (newRoleUser.role === 'admin') hash = '#admin';
+    else if (newRoleUser.role === 'owner') hash = `#owner/${newTab}`;
+
+    if (replace) {
+      window.history.replaceState(stateObj, '', hash);
+    } else {
+      window.history.pushState(stateObj, '', hash);
+    }
+  };
+
   // Sync state to localStorage for offline reliability
   useEffect(() => {
     localStorage.setItem('bagalkot_current_user', JSON.stringify(currentUser));
@@ -86,7 +126,7 @@ export default function App() {
     setProducts(INITIAL_PRODUCTS);
     setCustomers(INITIAL_CUSTOMERS);
     setSales(INITIAL_SALES);
-    setCurrentUser({ role: null });
+    navigateWithHistory({ role: null }, 'overview', null);
     setPreSelectedOwnerPhone('');
     alert('Application data reset successfully.');
   };
@@ -315,7 +355,7 @@ export default function App() {
         businesses={businesses}
         onSwitchRole={(u) => {
           setPreSelectedOwnerPhone('');
-          setCurrentUser(u);
+          navigateWithHistory(u, 'overview', null);
         }}
         onResetData={handleResetData}
       />
@@ -330,7 +370,7 @@ export default function App() {
           {currentUser.role === null && (
             <LoginScreen
               businesses={businesses}
-              onLogin={setCurrentUser}
+              onLogin={(u) => navigateWithHistory(u, 'overview', null)}
               onRegisterBusiness={handleAddBusiness}
               preSelectedPhone={preSelectedOwnerPhone}
             />
@@ -339,12 +379,12 @@ export default function App() {
           {currentUser.role === 'public' && (
             <PublicDirectory
               businesses={businesses}
-              onBackToHome={() => setCurrentUser({ role: null })}
+              onBackToHome={() => navigateWithHistory({ role: null }, 'overview', null)}
               onSelectBusinessAsOwner={(bizId) => {
                 const biz = businesses.find(b => b.id === bizId);
                 if (biz) {
                   setPreSelectedOwnerPhone(biz.phone);
-                  setCurrentUser({ role: null });
+                  navigateWithHistory({ role: null }, 'overview', null);
                 }
               }}
             />
@@ -353,7 +393,7 @@ export default function App() {
           {currentUser.role === 'admin' && (
             <AdminDashboard
               businesses={businesses}
-              onBackToHome={() => setCurrentUser({ role: null })}
+              onBackToHome={() => navigateWithHistory({ role: null }, 'overview', null)}
               onAddBusiness={handleAddBusiness}
               onUpdateBusiness={handleUpdateBusiness}
               onDeleteBusiness={handleDeleteBusiness}
@@ -367,6 +407,8 @@ export default function App() {
               products={products}
               customers={customers}
               sales={sales}
+              activeTab={activeTab}
+              onChangeTab={(tab) => navigateWithHistory(currentUser, tab, receiptSale)}
               onUpdateBusiness={handleUpdateBusiness}
               onAddProduct={handleAddProduct}
               onUpdateProduct={handleUpdateProduct}
@@ -376,10 +418,13 @@ export default function App() {
               onDeleteCustomer={handleDeleteCustomer}
               onAddSale={handleAddSale}
               onUpdateSale={handleUpdateSale}
-              onViewReceipt={setReceiptSale}
+              onViewReceipt={(sale) => {
+                setReceiptSale(sale);
+                navigateWithHistory(currentUser, activeTab, sale);
+              }}
               onSwitchRole={(u) => {
                 setPreSelectedOwnerPhone('');
-                setCurrentUser(u);
+                navigateWithHistory(u, 'overview', null);
               }}
             />
           )}
@@ -391,7 +436,10 @@ export default function App() {
         <ReceiptModal
           business={activeBusiness}
           sale={receiptSale}
-          onClose={() => setReceiptSale(null)}
+          onClose={() => {
+            setReceiptSale(null);
+            navigateWithHistory(currentUser, activeTab, null);
+          }}
         />
       )}
     </div>
