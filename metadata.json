@@ -1,0 +1,6 @@
+{
+  "name": "Local Business Digital Record Management System",
+  "description": "Digital ledger, inventory, customer credit (udhaar), and community directory for local shopkeepers and administrators in Bagalkot, Karnataka.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
